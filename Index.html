@@ -1,0 +1,2372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAMANTAXIS 08 - Control de Gastos y Mantenimiento</title>
+    <!-- PWA & Home-Screen Shortcut Meta Tags (Android / iOS) -->
+    <meta name="theme-color" content="#f59e0b">
+    <meta name="application-name" content="LAMANTAXIS 08">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LAMANTAXIS 08">
+    <link id="dynamic-manifest" rel="manifest" href="">
+    <link id="dynamic-apple-icon" rel="apple-touch-icon" href="">
+    <link id="dynamic-favicon" rel="icon" type="image/png" href="">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for intuitive icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        taxi: {
+                            yellow: '#FACC15',
+                            amber: '#F59E0B',
+                            dark: '#0F172A',
+                            slate: '#1E293B'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased pb-24 md:pb-8">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <!-- Brand & Unit Code Status -->
+            <div class="flex items-center space-x-2.5">
+                <div class="bg-yellow-400 text-slate-900 p-2 rounded-xl shadow-md relative">
+                    <i class="fa-solid fa-taxi text-lg sm:text-xl"></i>
+                    <span id="sync-dot" class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 border-2 border-slate-900" title="Conectando..."></span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-extrabold text-base sm:text-xl tracking-tight leading-none text-white">LAMANTAXIS <span class="text-yellow-400">08</span></h1>
+                        <button onclick="openTeamModal()" class="bg-slate-800 hover:bg-slate-700 text-yellow-400 border border-slate-700 px-2 py-0.5 rounded-md text-[11px] font-mono font-bold flex items-center gap-1 transition" title="Código de Unidad Compartido">
+                            <i class="fa-solid fa-link text-[10px]"></i>
+                            <span id="header-unit-code">LAMANTAXIS-08</span>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5">
+                        <span id="sync-status-text">Sincronizando...</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Active Driver Quick Switcher (2 Personas) -->
+            <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700 order-3 sm:order-2 w-full sm:w-auto justify-between sm:justify-start">
+                <button onclick="setActiveDriver(1)" id="btn-driver-1" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition bg-yellow-400 text-slate-900 shadow-sm">
+                    <span class="w-2 h-2 rounded-full bg-slate-900"></span>
+                    <span id="header-d1-name" class="truncate max-w-[120px]">Luis (Propietario)</span>
+                </button>
+                <button onclick="setActiveDriver(2)" id="btn-driver-2" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white">
+                    <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                    <span id="header-d2-name" class="truncate max-w-[120px]">Cristofer (Conductor)</span>
+                </button>
+                <button onclick="openTeamModal()" class="px-2.5 py-1.5 text-slate-400 hover:text-yellow-400 transition" title="Configurar nombres y vincular dispositivos">
+                    <i class="fa-solid fa-user-gear text-xs"></i>
+                </button>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="flex items-center space-x-1.5 order-2 sm:order-3">
+                <button id="header-install-btn" onclick="handleInstallClick()" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 px-2.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 shadow-md" title="Instalar LAMANTAXIS 08 en tu celular">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                    <span>Instalar App</span>
+                </button>
+                <span id="header-installed-badge" class="hidden bg-emerald-950/80 text-emerald-400 border border-emerald-700/60 px-2.5 py-2 rounded-xl text-[11px] font-bold items-center gap-1.5" title="Ejecutándose como App instalada">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span class="hidden md:inline">App Instalada</span>
+                </span>
+                <button onclick="openTeamModal()" class="bg-slate-800 hover:bg-slate-700 text-yellow-400 border border-slate-700 px-2.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-sm" title="Vincular otro teléfono / Conductores">
+                    <i class="fa-solid fa-users"></i>
+                    <span class="hidden lg:inline">2 Usuarios</span>
+                </button>
+                <button onclick="exportToCSV()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-2 rounded-xl text-xs font-medium transition flex items-center gap-1.5 shadow-sm" title="Exportar historial a Excel/CSV">
+                    <i class="fa-solid fa-file-csv text-emerald-400"></i>
+                    <span class="hidden lg:inline">CSV</span>
+                </button>
+                <button onclick="openResetModal()" class="bg-slate-800 hover:bg-red-900/50 text-slate-300 hover:text-red-300 border border-slate-700 px-2.5 py-2 rounded-xl text-xs font-medium transition flex items-center gap-1.5 shadow-sm" title="Reiniciar datos">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Desktop Navigation Tabs -->
+        <nav class="hidden md:block bg-slate-800 border-t border-slate-700">
+            <div class="max-w-5xl mx-auto px-4 flex space-x-2">
+                <button onclick="switchTab('dashboard')" id="desk-tab-dashboard" class="tab-btn px-5 py-3 text-sm font-semibold border-b-2 border-yellow-400 text-yellow-400 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-gauge-high"></i> Panel Principal
+                </button>
+                <button onclick="switchTab('expenses')" id="desk-tab-expenses" class="tab-btn px-5 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white flex items-center gap-2 transition">
+                    <i class="fa-solid fa-receipt"></i> Gastos Diarios
+                </button>
+                <button onclick="switchTab('maintenance')" id="desk-tab-maintenance" class="tab-btn px-5 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white flex items-center gap-2 transition">
+                    <i class="fa-solid fa-oil-can"></i> Aceite y Mantenimiento
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Toast / Notification Banner -->
+    <div id="toast-container" class="fixed top-24 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Main Container -->
+    <main class="max-w-5xl mx-auto px-4 pt-5 space-y-6">
+
+        <!-- Active Driver Banner Indicator -->
+        <div id="active-driver-banner" class="bg-white border border-slate-200 rounded-2xl px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-2">
+                <span class="text-slate-500">Registrando actualmente como:</span>
+                <span id="banner-driver-badge" class="px-2.5 py-0.5 rounded-lg font-extrabold bg-yellow-100 text-slate-900 border border-yellow-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-id-card-clip"></i> <span id="banner-driver-name">Luis (Propietario)</span>
+                </span>
+            </div>
+            <button onclick="openTeamModal()" class="text-xs font-bold text-slate-600 hover:text-slate-900 underline flex items-center gap-1">
+                <i class="fa-solid fa-share-nodes"></i> Vincular 2do teléfono
+            </button>
+        </div>
+
+        <!-- Home-Screen Shortcut Install Banner (Mobile Friendly) -->
+        <div id="install-promo-banner" class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white border border-amber-500/40 rounded-2xl p-4 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center text-xl shadow-inner shrink-0 font-black">
+                    <i class="fa-solid fa-taxi"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h3 class="font-extrabold text-sm sm:text-base text-white leading-tight">Instala LAMANTAXIS 08 en tu Celular</h3>
+                        <span class="bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">PWA</span>
+                    </div>
+                    <p class="text-xs text-slate-300 mt-0.5">Crea un acceso directo en pantalla completa desde tu inicio para Luis y Cristofer.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button onclick="handleInstallClick()" class="flex-1 sm:flex-initial bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-download"></i> Agregar al Inicio
+                </button>
+                <button onclick="dismissInstallBanner()" class="text-slate-400 hover:text-white p-2 rounded-xl transition" title="Ocultar aviso">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 1: DASHBOARD ==================== -->
+        <section id="view-dashboard" class="space-y-6">
+            
+            <!-- Top Cards Grid: Odometer & Oil Change Tracker -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                
+                <!-- Current Odometer Card (5 cols) -->
+                <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <i class="fa-solid fa-road text-slate-500"></i> Kilometraje Actual · LAMANTAXIS 08
+                            </span>
+                            <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-2 py-0.5 rounded-lg flex items-center gap-1">
+                                <i class="fa-solid fa-cloud"></i> En Vivo
+                            </span>
+                        </div>
+                        <div class="flex items-baseline gap-2 my-2">
+                            <span id="dash-current-km" class="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">0</span>
+                            <span class="text-lg font-bold text-slate-400">km</span>
+                        </div>
+                        <p id="dash-km-updated-by" class="text-xs text-slate-500 font-medium">
+                            Actualiza el kilometraje al finalizar tu turno.
+                        </p>
+                    </div>
+
+                    <div class="mt-5 pt-4 border-t border-slate-100">
+                        <form id="quick-km-form" class="flex gap-2">
+                            <div class="relative flex-1">
+                                <input type="number" id="input-new-km" required min="0" step="1" placeholder="Nuevo km..." 
+                                    class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-base font-semibold rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400">
+                            </div>
+                            <button type="submit" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-yellow-400 font-bold px-4 py-2.5 rounded-xl transition shadow-sm flex items-center gap-2 whitespace-nowrap">
+                                <i class="fa-solid fa-check"></i> Actualizar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Oil Change Alert & Tracker Card (7 cols) -->
+                <div id="oil-status-card" class="lg:col-span-7 bg-white rounded-2xl shadow-sm border-2 border-emerald-500/30 p-5 flex flex-col justify-between transition-colors">
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2">
+                                <div id="oil-icon-box" class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg">
+                                    <i class="fa-solid fa-oil-can"></i>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">Próximo Cambio de Aceite</h2>
+                                    <p class="text-xs text-slate-500">Cálculo automático cada <strong class="text-slate-700">8,000 km</strong></p>
+                                </div>
+                            </div>
+                            <span id="oil-status-badge" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide bg-emerald-100 text-emerald-700">
+                                Estado Normal
+                            </span>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="my-4">
+                            <div class="flex justify-between text-xs font-semibold mb-1.5">
+                                <span class="text-slate-500">Recorridos: <strong id="oil-km-used" class="text-slate-800">0 km</strong></span>
+                                <span id="oil-km-remaining-text" class="text-emerald-600 font-bold">Restantes: 8,000 km</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-4 overflow-hidden p-0.5 border border-slate-200">
+                                <div id="oil-progress-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Key Oil Metrics -->
+                        <div class="grid grid-cols-3 gap-2 sm:gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100 text-center">
+                            <div>
+                                <span class="block text-[11px] font-medium text-slate-400 uppercase">Último Cambio</span>
+                                <span id="dash-last-oil-km" class="text-sm sm:text-base font-bold text-slate-700">0 km</span>
+                            </div>
+                            <div class="border-x border-slate-200">
+                                <span class="block text-[11px] font-medium text-slate-400 uppercase">Próximo (+8,000)</span>
+                                <span id="dash-next-oil-km" class="text-sm sm:text-base font-extrabold text-slate-900">8,000 km</span>
+                            </div>
+                            <div>
+                                <span class="block text-[11px] font-medium text-slate-400 uppercase">Restantes</span>
+                                <span id="dash-remaining-oil-km" class="text-sm sm:text-base font-extrabold text-emerald-600">8,000 km</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <span id="dash-last-oil-date" class="text-xs text-slate-500">Último servicio: --</span>
+                        <button onclick="switchTab('maintenance')" class="text-xs sm:text-sm font-bold text-slate-900 bg-yellow-400 hover:bg-yellow-300 active:scale-95 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-plus"></i> Registrar Cambio
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions Row (Mobile Friendly) -->
+            <div class="grid grid-cols-2 gap-3 sm:gap-4">
+                <button onclick="switchTab('expenses')" class="bg-white hover:bg-slate-50 active:scale-98 border border-slate-200 p-4 rounded-2xl shadow-sm flex items-center gap-3.5 transition text-left">
+                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-gas-pump"></i>
+                    </div>
+                    <div>
+                        <span class="block font-bold text-slate-900 text-sm sm:text-base">+ Gasto Diario</span>
+                        <span class="text-xs text-slate-500">Combustible, lavado, peaje</span>
+                    </div>
+                </button>
+                <button onclick="switchTab('maintenance')" class="bg-white hover:bg-slate-50 active:scale-98 border border-slate-200 p-4 rounded-2xl shadow-sm flex items-center gap-3.5 transition text-left">
+                    <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-wrench"></i>
+                    </div>
+                    <div>
+                        <span class="block font-bold text-slate-900 text-sm sm:text-base">+ Mantenimiento</span>
+                        <span class="text-xs text-slate-500">Aceite, filtros, frenos, alineación</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Financial Summary Section -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+                            <i class="fa-solid fa-chart-pie text-yellow-500"></i> Resumen Individual y Total · LAMANTAXIS 08
+                        </h2>
+                        <p class="text-xs text-slate-500">Control acumulado del taxi y desglose entre Luis y Cristofer</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="dash-driver-filter" onchange="renderFinancialSummary()" class="bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                            <option value="ALL">👥 Luis y Cristofer</option>
+                            <option value="1" id="opt-dash-d1">🟡 Luis (Propietario)</option>
+                            <option value="2" id="opt-dash-d2">🔵 Cristofer (Conductor)</option>
+                        </select>
+                        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                            <button onclick="setSummaryPeriod('month')" id="btn-period-month" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">Este Mes</button>
+                            <button onclick="setSummaryPeriod('all')" id="btn-period-all" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">Histórico</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Banner -->
+                <div class="bg-slate-900 text-white rounded-2xl p-5 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span id="summary-total-label" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Gasto Total (Mes Actual)</span>
+                        <div class="text-3xl sm:text-4xl font-extrabold text-yellow-400 mt-1" id="summary-total-amount">$0.00</div>
+                    </div>
+                    <div class="flex gap-4 text-xs sm:text-sm border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-800">
+                        <div>
+                            <span class="block text-slate-400">Gastos Diarios</span>
+                            <span id="summary-daily-subtotal" class="font-bold text-white text-base">$0.00</span>
+                        </div>
+                        <div class="border-l border-slate-700 pl-4">
+                            <span class="block text-slate-400">Mantenimiento</span>
+                            <span id="summary-maint-subtotal" class="font-bold text-emerald-400 text-base">$0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Driver 1 vs Driver 2 Individual Summary Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                    <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-yellow-400 text-slate-900 font-extrabold text-xs flex items-center justify-center shadow-sm">L</span>
+                            <div>
+                                <span id="comp-d1-name" class="block text-xs font-bold text-slate-800">Luis (Propietario)</span>
+                                <span id="comp-d1-detail" class="text-[11px] text-slate-500">Diarios + Mantenimientos</span>
+                            </div>
+                        </div>
+                        <span id="comp-d1-total" class="text-base sm:text-lg font-extrabold text-slate-900">$0.00</span>
+                    </div>
+
+                    <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-3.5 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-sky-500 text-white font-extrabold text-xs flex items-center justify-center shadow-sm">C</span>
+                            <div>
+                                <span id="comp-d2-name" class="block text-xs font-bold text-slate-800">Cristofer (Conductor)</span>
+                                <span id="comp-d2-detail" class="text-[11px] text-slate-500">Diarios + Mantenimientos</span>
+                            </div>
+                        </div>
+                        <span id="comp-d2-total" class="text-base sm:text-lg font-extrabold text-slate-900">$0.00</span>
+                    </div>
+                </div>
+
+                <!-- Category Breakdown Grid -->
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Desglose por Categoría</h3>
+                <div id="category-breakdown-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ==================== TAB 2: DAILY EXPENSES ==================== -->
+        <section id="view-expenses" class="hidden space-y-6">
+            
+            <!-- Add Expense Form Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h2 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-receipt"></i>
+                        </span>
+                        Registrar Gasto Diario
+                    </h2>
+                    <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl text-xs">
+                        <span class="text-slate-500 font-medium">Registrado por:</span>
+                        <select id="exp-driver-select" onchange="setActiveDriver(Number(this.value))" class="bg-transparent font-extrabold text-slate-900 focus:outline-none">
+                            <option value="1" id="opt-exp-d1">Luis (Propietario)</option>
+                            <option value="2" id="opt-exp-d2">Cristofer (Conductor)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <form id="expense-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+                    <div class="lg:col-span-3">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Fecha</label>
+                        <input type="date" id="exp-date" required 
+                            class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-xl px-3.5 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                    </div>
+
+                    <div class="lg:col-span-3">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Categoría</label>
+                        <select id="exp-category" required 
+                            class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-xl px-3.5 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                            <option value="Combustible">⛽ Combustible</option>
+                            <option value="Lavado">🧼 Lavado</option>
+                            <option value="Peaje">🛣️ Peaje</option>
+                            <option value="Repuestos">⚙️ Repuestos</option>
+                            <option value="Otros">📦 Otros</option>
+                        </select>
+                    </div>
+
+                    <div class="lg:col-span-4">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Descripción</label>
+                        <input type="text" id="exp-desc" required placeholder="Ej: Tanqueo gasolina Extra, Lavado express..." 
+                            class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-xl px-3.5 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                    </div>
+
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Valor ($)</label>
+                        <input type="number" id="exp-amount" required min="0.01" step="0.01" placeholder="0.00" 
+                            class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-xl px-3.5 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                    </div>
+
+                    <div class="sm:col-span-2 lg:col-span-12 flex justify-end mt-1">
+                        <button type="submit" class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 active:scale-95 text-yellow-400 font-bold px-6 py-3.5 rounded-xl transition shadow-md flex items-center justify-center gap-2 text-sm">
+                            <i class="fa-solid fa-plus-circle"></i> Guardar Gasto
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Expenses History & Filters -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">Historial de Gastos · LAMANTAXIS 08</h3>
+                        <p class="text-xs text-slate-500">Filtra por usuario (Luis o Cristofer), categoría o mes</p>
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-2">
+                        <select id="filter-exp-driver" onchange="renderExpensesTable()" class="bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                            <option value="ALL">👥 Todos (Luis y Cristofer)</option>
+                            <option value="1" id="opt-filter-d1">🟡 Luis (Propietario)</option>
+                            <option value="2" id="opt-filter-d2">🔵 Cristofer (Conductor)</option>
+                        </select>
+                        <select id="filter-exp-category" onchange="renderExpensesTable()" class="bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                            <option value="ALL">Todas las categorías</option>
+                            <option value="Combustible">Combustible</option>
+                            <option value="Lavado">Lavado</option>
+                            <option value="Peaje">Peaje</option>
+                            <option value="Repuestos">Repuestos</option>
+                            <option value="Otros">Otros</option>
+                        </select>
+                        <input type="month" id="filter-exp-month" onchange="renderExpensesTable()" class="bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                        <button onclick="clearExpenseFilters()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1">Limpiar</button>
+                    </div>
+                </div>
+
+                <!-- Filtered Summary Bar -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 mb-4 flex items-center justify-between text-xs sm:text-sm">
+                    <span class="text-slate-500 font-medium">Mostrando <strong id="exp-filtered-count" class="text-slate-800">0</strong> registros</span>
+                    <span class="font-bold text-slate-900">Subtotal: <span id="exp-filtered-total" class="text-amber-600 text-base">$0.00</span></span>
+                </div>
+
+                <!-- Responsive Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
+                                <th class="py-3 px-3">Fecha</th>
+                                <th class="py-3 px-3">Usuario</th>
+                                <th class="py-3 px-3">Categoría</th>
+                                <th class="py-3 px-3">Descripción</th>
+                                <th class="py-3 px-3 text-right">Valor</th>
+                                <th class="py-3 px-3 text-center">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expenses-table-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ==================== TAB 3: MAINTENANCE & OIL CHANGE ==================== -->
+        <section id="view-maintenance" class="hidden space-y-6">
+            
+            <!-- Add Maintenance Form Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h2 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-oil-can"></i>
+                        </span>
+                        Registrar Mantenimiento / Servicio
+                    </h2>
+                    <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl text-xs">
+                        <span class="text-slate-500 font-medium">Registrado por:</span>
+                        <select id="maint-driver-select" onchange="setActiveDriver(Number(this.value))" class="bg-transparent font-extrabold text-slate-900 focus:outline-none">
+                            <option value="1" id="opt-maint-d1">Luis (Propietario)</option>
+                            <option value="2" id="opt-maint-d2">Cristofer (Conductor)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <form id="maintenance-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+                    <div class="lg:col-span-4">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Tipo de Servicio</label>
+                        <select id="maint-type" required onchange="updateMaintenanceFormFields()"
+                            class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-xl px-3.5 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="Cambio de Aceite">🛢️ Cambio de Aceite (+8,000 km)</option>
+                            <option value="Cambio de Filtros">🌀 Cambio de Filtros</option>
+                            <option value="Alineación y balanceo">⚖️ Alineación y balanceo</option>
+                            <option value="Mantenimiento de frenos">🛑 Mantenimiento de frenos</option>
+                            <option value="Mantenimiento General">🔧 Mantenimiento General / Taller</option>
+                        </select>
+                    </div>
+
+                    <!-- Filter Sub-Type Selector (Shown when "Cambio de Filtros" is selected) -->
+                    <div id="maint-filter-subtype-group" class="hidden lg:col-span-4">
+                        <label class="block text-xs font-bold text-cyan-800 uppercase mb-1.5">Tipo de Filtro</label>
+                        <select id="maint-filter-subtype"
+                            class="w-full bg-cyan-50/60 border border-cyan-300 text-slate-900 rounded-xl px-3.5 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                            <option value="Motor">⚙️ Motor</option>
+                            <option value="Gasolina">⛽ Gasolina</option>
+                            <option value="Aire acondicionado">❄️ Aire acondicionado</option>
+                        </select>
+                    </div>
+
+                    <div id="maint-date-group" class="lg:col-span-3">
+                        <label id="maint-date-label" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Fecha del Cambio *</label>
+                        <input type="date" id="maint-date" required 
+                            class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-xl px-3.5 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div id="maint-cost-group" class="lg:col-span-2">
+                        <label id="maint-cost-label" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Valor ($) *</label>
+                        <input type="number" id="maint-cost" required min="0" step="0.01" placeholder="0.00" 
+                            class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-xl px-3.5 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div id="maint-km-group" class="lg:col-span-3">
+                        <label id="maint-km-label" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Kilometraje (km) *</label>
+                        <input type="number" id="maint-km" required min="0" step="1" placeholder="Ej: 128000" 
+                            class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-xl px-3.5 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div id="maint-detail-group" class="sm:col-span-2 lg:col-span-6">
+                        <label id="maint-detail-label" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Aceite / Detalle Utilizado *</label>
+                        <input type="text" id="maint-oil-type" required placeholder="Ej: Sintético 10W-30 + Filtro de aceite" 
+                            class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-xl px-3.5 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div id="maint-notes-group" class="sm:col-span-2 lg:col-span-6">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Notas / Taller (Opcional)</label>
+                        <input type="text" id="maint-notes" placeholder="Ej: Lubricadora o taller donde se realizó el trabajo" 
+                            class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-xl px-3.5 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div id="oil-calc-preview" class="sm:col-span-2 lg:col-span-12 bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center gap-2.5 text-xs sm:text-sm text-emerald-800">
+                        <i class="fa-solid fa-circle-info text-emerald-600 text-base"></i>
+                        <span>Al guardar un <strong>Cambio de Aceite</strong>, se actualiza el kilometraje actual (si es mayor) y se calcula automáticamente el próximo cambio a <strong>+8,000 km</strong>.</span>
+                    </div>
+
+                    <div class="sm:col-span-2 lg:col-span-12 flex justify-end">
+                        <button type="submit" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold px-6 py-3.5 rounded-xl transition shadow-md flex items-center justify-center gap-2 text-sm">
+                            <i class="fa-solid fa-check-circle"></i> Guardar Mantenimiento
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Quick Status Cards for Filters, Alignment & Brakes -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-clipboard-check text-emerald-600"></i> Estado de Filtros, Alineación y Frenos
+                        </h3>
+                        <p class="text-xs text-slate-500">Última fecha y valor registrado para cada servicio de LAMANTAXIS 08</p>
+                    </div>
+                </div>
+                <div id="quick-services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <!-- Populated dynamically via renderQuickServicesStatus() -->
+                </div>
+            </div>
+
+            <!-- Maintenance History -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">Historial de Mantenimientos · LAMANTAXIS 08</h3>
+                        <p class="text-xs text-slate-500">Bitácora compartida entre Luis y Cristofer</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <select id="filter-maint-type" onchange="renderMaintenanceList()" class="bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="ALL">Todos los servicios</option>
+                            <option value="Cambio de Aceite">🛢️ Cambio de Aceite</option>
+                            <option value="Cambio de Filtros">🌀 Cambio de Filtros (Todos)</option>
+                            <option value="Filtro:Motor">⚙️ Filtro de Motor</option>
+                            <option value="Filtro:Gasolina">⛽ Filtro de Gasolina</option>
+                            <option value="Filtro:Aire acondicionado">❄️ Filtro de Aire acondicionado</option>
+                            <option value="Alineación y balanceo">⚖️ Alineación y balanceo</option>
+                            <option value="Mantenimiento de frenos">🛑 Mantenimiento de frenos</option>
+                            <option value="Mantenimiento General">🔧 Mantenimiento General</option>
+                        </select>
+                        <select id="filter-maint-driver" onchange="renderMaintenanceList()" class="bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="ALL">👥 Todos (Luis y Cristofer)</option>
+                            <option value="1" id="opt-filter-maint-d1">🟡 Luis (Propietario)</option>
+                            <option value="2" id="opt-filter-maint-d2">🔵 Cristofer (Conductor)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="maintenance-list" class="space-y-3">
+                    <!-- Populated dynamically as clean mobile-friendly cards -->
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Bottom Mobile Navigation Bar -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-slate-900 border-t border-slate-800 z-40 px-2 py-1.5 shadow-2xl">
+        <div class="grid grid-cols-3 gap-1">
+            <button onclick="switchTab('dashboard')" id="mob-tab-dashboard" class="flex flex-col items-center justify-center py-2 rounded-xl text-yellow-400 bg-slate-800/80 transition">
+                <i class="fa-solid fa-gauge-high text-lg mb-1"></i>
+                <span class="text-[11px] font-bold">Inicio</span>
+            </button>
+            <button onclick="switchTab('expenses')" id="mob-tab-expenses" class="flex flex-col items-center justify-center py-2 rounded-xl text-slate-400 hover:text-white transition">
+                <i class="fa-solid fa-receipt text-lg mb-1"></i>
+                <span class="text-[11px] font-semibold">Gastos</span>
+            </button>
+            <button onclick="switchTab('maintenance')" id="mob-tab-maintenance" class="flex flex-col items-center justify-center py-2 rounded-xl text-slate-400 hover:text-white transition">
+                <i class="fa-solid fa-oil-can text-lg mb-1"></i>
+                <span class="text-[11px] font-semibold">Aceite / Taller</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Team & Sync Configuration Modal -->
+    <div id="team-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 my-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-yellow-400 text-slate-900 flex items-center justify-center text-lg shadow-sm">
+                        <i class="fa-solid fa-users-gear"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900 leading-tight">LAMANTAXIS 08 · 2 Usuarios</h3>
+                        <p class="text-xs text-slate-500">Sincronización en tiempo real entre dispositivos</p>
+                    </div>
+                </div>
+                <button onclick="closeTeamModal()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Unit Sharing Code Section -->
+            <div class="bg-slate-900 text-white rounded-xl p-4 mb-5">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-yellow-400 mb-1">
+                    1. Código de Unidad Compartido
+                </label>
+                <p class="text-xs text-slate-300 mb-3">
+                    Mantén o ingresa el mismo código en ambos celulares para sincronizar todo al instante.
+                </p>
+                <div class="flex gap-2">
+                    <input type="text" id="modal-unit-code-input" maxlength="20" placeholder="LAMANTAXIS-08" 
+                        class="flex-1 bg-slate-800 border border-slate-700 text-yellow-400 font-mono font-extrabold text-sm sm:text-base uppercase rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                    <button type="button" onclick="copyUnitCode()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition" title="Copiar código">
+                        <i class="fa-solid fa-copy"></i> Copiar
+                    </button>
+                </div>
+                <div class="mt-2.5 flex items-center justify-between text-[11px]">
+                    <button type="button" onclick="resetDefaultUnitCode()" class="text-yellow-400 hover:underline font-semibold">
+                        <i class="fa-solid fa-rotate-left mr-1"></i>Usar LAMANTAXIS-08
+                    </button>
+                    <button type="button" onclick="generateNewUnitCode()" class="text-slate-300 hover:text-white font-semibold">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Generar otro
+                    </button>
+                </div>
+            </div>
+
+            <!-- Driver Names Form -->
+            <form id="team-config-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                        2. Usuarios Predeterminados
+                    </label>
+                    <div class="space-y-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-yellow-400 text-slate-900 font-extrabold text-xs flex items-center justify-center shrink-0">L</span>
+                            <input type="text" id="modal-d1-name" required maxlength="32" placeholder="Luis (Propietario)" 
+                                class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-sky-500 text-white font-extrabold text-xs flex items-center justify-center shrink-0">C</span>
+                            <input type="text" id="modal-d2-name" required maxlength="32" placeholder="Cristofer (Conductor)" 
+                                class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex gap-2.5">
+                    <button type="button" onclick="closeTeamModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl text-sm transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 bg-slate-900 hover:bg-slate-800 text-yellow-400 font-bold py-3 rounded-xl text-sm transition shadow-md flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-check"></i> Guardar y Conectar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 transform transition-all">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xl mb-4 mx-auto">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="modal-title" class="text-lg font-extrabold text-slate-900 text-center">¿Estás seguro?</h3>
+            <p id="modal-message" class="text-sm text-slate-500 text-center mt-2">Esta acción no se puede deshacer.</p>
+            
+            <div id="modal-reset-options" class="hidden mt-4 space-y-2">
+                <button onclick="executeReset('empty')" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-trash-can"></i> Reiniciar Todo a Cero (0 km y $0.00)
+                </button>
+                <button onclick="executeReset('demo')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 px-4 rounded-xl text-xs transition">
+                    Cargar Datos de Ejemplo (Opcional)
+                </button>
+            </div>
+
+            <div id="modal-standard-actions" class="mt-6 flex gap-3">
+                <button onclick="closeModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl text-sm transition">
+                    Cancelar
+                </button>
+                <button id="modal-confirm-btn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl text-sm transition">
+                    Eliminar
+                </button>
+            </div>
+            
+            <button id="modal-close-reset-btn" onclick="closeModal()" class="hidden w-full mt-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm transition">
+                Cancelar
+            </button>
+        </div>
+    </div>
+
+    <!-- Install App / Home Screen Shortcut Guide Modal -->
+    <div id="install-modal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 my-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center text-xl shadow-md">
+                        <i class="fa-solid fa-taxi"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900 leading-tight">Instalar LAMANTAXIS 08</h3>
+                        <p class="text-xs text-slate-500">Acceso directo en pantalla de inicio</p>
+                    </div>
+                </div>
+                <button onclick="closeInstallModal()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Native Install Trigger -->
+            <div id="native-install-box" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-4 text-center">
+                <p class="text-xs font-semibold text-emerald-800 mb-3">Tu navegador permite instalar el acceso directo automáticamente con un botón:</p>
+                <button onclick="triggerNativePrompt()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold py-3 px-4 rounded-xl text-sm shadow-md flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-circle-down"></i> Instalar LAMANTAXIS 08 Ahora
+                </button>
+            </div>
+
+            <!-- Device-Specific Visual Steps -->
+            <div class="space-y-3 mb-4">
+                <div id="guide-android" class="border border-slate-200 rounded-xl p-3.5 bg-slate-50">
+                    <div class="flex items-center gap-2 mb-2">
+                        <i class="fa-brands fa-android text-emerald-600 text-base"></i>
+                        <span class="font-extrabold text-xs uppercase tracking-wider text-slate-800">En Android (Google Chrome)</span>
+                    </div>
+                    <ol class="text-xs text-slate-600 space-y-1.5 list-decimal list-inside font-medium">
+                        <li>Abre esta página en <strong>Google Chrome</strong>.</li>
+                        <li>Toca el menú de <strong>3 puntos (<i class="fa-solid fa-ellipsis-vertical px-0.5"></i>)</strong> arriba a la derecha.</li>
+                        <li>Selecciona <strong>"Agregar a la pantalla principal"</strong> o <strong>"Instalar aplicación"</strong>.</li>
+                        <li>Confirma tocando <strong>"Agregar"</strong> para ver <strong>LAMANTAXIS 08</strong> en tu inicio.</li>
+                    </ol>
+                </div>
+
+                <div id="guide-ios" class="border border-slate-200 rounded-xl p-3.5 bg-slate-50">
+                    <div class="flex items-center gap-2 mb-2">
+                        <i class="fa-brands fa-apple text-slate-900 text-base"></i>
+                        <span class="font-extrabold text-xs uppercase tracking-wider text-slate-800">En iPhone / iPad (Safari)</span>
+                    </div>
+                    <ol class="text-xs text-slate-600 space-y-1.5 list-decimal list-inside font-medium">
+                        <li>Abre esta página directamente en <strong>Safari</strong>.</li>
+                        <li>Toca el botón <strong>Compartir (<i class="fa-solid fa-arrow-up-from-bracket px-0.5"></i>)</strong> en la barra inferior.</li>
+                        <li>Desliza hacia abajo y elige <strong>"Agregar a inicio"</strong>.</li>
+                        <li>Toca <strong>"Agregar"</strong> arriba a la derecha para crear el acceso directo.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- Copy App Link Box -->
+            <div class="bg-slate-900 text-white rounded-xl p-3.5 mb-4">
+                <span class="block text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-1">
+                    Enlace de unidad (<strong id="modal-install-unit" class="text-amber-300">LAMANTAXIS-08</strong>)
+                </span>
+                <p class="text-[11px] text-slate-300 mb-2.5">
+                    Cópialo para abrirlo en Chrome o Safari o enviarlo al otro teléfono:
+                </p>
+                <div class="flex gap-2">
+                    <input type="text" id="app-share-url-input" readonly class="flex-1 bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 font-mono focus:outline-none">
+                    <button type="button" onclick="copyAppLink()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 shrink-0 transition">
+                        <i class="fa-solid fa-copy"></i> Copiar
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="closeInstallModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 rounded-xl text-sm transition">
+                Entendido
+            </button>
+        </div>
+    </div>
+
+    <!-- Application & Firebase Real-Time Sync Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==================== CONSTANTS & STATE ====================
+        const OIL_INTERVAL_KM = 8000;
+        const DEFAULT_UNIT_CODE = 'LAMANTAXIS-08';
+        const LOCAL_BACKUP_PREFIX = 'lamantaxis08_backup_';
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'lamantaxis-08';
+
+        let currentUnitCode = getInitialUnitCode();
+        let activeDriver = 1; // 1 = Luis (Propietario), 2 = Cristofer (Conductor)
+        let currentUser = null;
+        let db = null;
+        let auth = null;
+        let unsubscribeUnit = null;
+        let deferredInstallPrompt = null;
+
+        let summaryPeriod = 'month'; // 'month' | 'all'
+        let pendingDeleteAction = null;
+
+        // Shared State (synced via Firestore with localStorage backup)
+        let appState = {
+            driver1Name: 'Luis (Propietario)',
+            driver2Name: 'Cristofer (Conductor)',
+            currentKm: 0,
+            lastKmBy: 1,
+            lastKmDate: '',
+            expenses: [],
+            maintenances: []
+        };
+
+        // ==================== LOCAL BACKUP HELPERS ====================
+        function saveLocalBackup(code, state) {
+            try {
+                localStorage.setItem(LOCAL_BACKUP_PREFIX + code, JSON.stringify(state));
+            } catch (e) {
+                // Ignore storage quota errors
+            }
+        }
+
+        function loadLocalBackup(code) {
+            try {
+                const raw = localStorage.getItem(LOCAL_BACKUP_PREFIX + code);
+                if (!raw) return null;
+                return JSON.parse(raw);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // ==================== PWA MANIFEST, ICONS & SERVICE WORKER ====================
+        function generateTaxiIconDataURL(size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            const radius = size * 0.22;
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.moveTo(radius, 0);
+            ctx.lineTo(size - radius, 0);
+            ctx.quadraticCurveTo(size, 0, size, radius);
+            ctx.lineTo(size, size - radius);
+            ctx.quadraticCurveTo(size, size, size - radius, size);
+            ctx.lineTo(radius, size);
+            ctx.quadraticCurveTo(0, size, 0, size - radius);
+            ctx.lineTo(0, radius);
+            ctx.quadraticCurveTo(0, 0, radius, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(size / 2, size * 0.42, size * 0.27, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#0f172a';
+            const signW = size * 0.16;
+            const signH = size * 0.055;
+            ctx.fillRect((size - signW) / 2, size * 0.25, signW, signH);
+
+            ctx.beginPath();
+            ctx.roundRect(size * 0.34, size * 0.31, size * 0.32, size * 0.11, size * 0.03);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.roundRect(size * 0.28, size * 0.40, size * 0.44, size * 0.12, size * 0.035);
+            ctx.fill();
+
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(size * 0.34, size * 0.46, size * 0.025, 0, Math.PI * 2);
+            ctx.arc(size * 0.66, size * 0.46, size * 0.025, 0, Math.PI * 2);
+            ctx.fill();
+
+            const stripeY = size * 0.59;
+            const sqSize = size * 0.055;
+            const startX = (size - sqSize * 8) / 2;
+            for (let i = 0; i < 8; i++) {
+                ctx.fillStyle = i % 2 === 0 ? '#facc15' : '#334155';
+                ctx.fillRect(startX + i * sqSize, stripeY, sqSize, sqSize * 0.72);
+            }
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `900 ${Math.round(size * 0.095)}px Inter, system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('LAMANTAXIS 08', size / 2, size * 0.79);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        function initPWA() {
+            try {
+                const icon192 = generateTaxiIconDataURL(192);
+                const icon512 = generateTaxiIconDataURL(512);
+
+                const appleIconEl = document.getElementById('dynamic-apple-icon');
+                const favIconEl = document.getElementById('dynamic-favicon');
+                if (appleIconEl) appleIconEl.href = icon192;
+                if (favIconEl) favIconEl.href = icon192;
+
+                const startUrl = window.location.href.split('#')[0] + '#' + currentUnitCode;
+                const manifestObj = {
+                    name: 'LAMANTAXIS 08',
+                    short_name: 'LAMANTAXIS 08',
+                    description: 'Control de gastos diarios, kilometraje y mantenimientos de LAMANTAXIS 08 para Luis y Cristofer.',
+                    start_url: startUrl,
+                    display: 'standalone',
+                    orientation: 'portrait',
+                    theme_color: '#f59e0b',
+                    background_color: '#0f172a',
+                    icons: [
+                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                const manifestURL = URL.createObjectURL(manifestBlob);
+                const manifestLink = document.getElementById('dynamic-manifest');
+                if (manifestLink) manifestLink.href = manifestURL;
+
+                if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+                    const swCode = `
+                        const CACHE_NAME = 'lamantaxis-08-v1';
+                        self.addEventListener('install', (event) => {
+                            self.skipWaiting();
+                        });
+                        self.addEventListener('activate', (event) => {
+                            event.waitUntil(self.clients.claim());
+                        });
+                        self.addEventListener('fetch', (event) => {
+                            if (event.request.method !== 'GET') return;
+                            event.respondWith(
+                                fetch(event.request).catch(() => caches.match(event.request))
+                            );
+                        });
+                    `;
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {});
+                }
+
+                const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+                if (isStandalone) {
+                    document.getElementById('header-install-btn')?.classList.add('hidden');
+                    const installedBadge = document.getElementById('header-installed-badge');
+                    if (installedBadge) {
+                        installedBadge.classList.remove('hidden');
+                        installedBadge.classList.add('flex');
+                    }
+                    document.getElementById('install-promo-banner')?.classList.add('hidden');
+                }
+            } catch (err) {
+                console.warn('PWA init warning:', err);
+            }
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const nativeBox = document.getElementById('native-install-box');
+            if (nativeBox) nativeBox.classList.remove('hidden');
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            document.getElementById('header-install-btn')?.classList.add('hidden');
+            const installedBadge = document.getElementById('header-installed-badge');
+            if (installedBadge) {
+                installedBadge.classList.remove('hidden');
+                installedBadge.classList.add('flex');
+            }
+            document.getElementById('install-promo-banner')?.classList.add('hidden');
+            closeInstallModal();
+            showToast('¡LAMANTAXIS 08 instalada en tu inicio!');
+        });
+
+        async function handleInstallClick() {
+            if (deferredInstallPrompt) {
+                await triggerNativePrompt();
+            } else {
+                openInstallModal();
+            }
+        }
+
+        async function triggerNativePrompt() {
+            if (!deferredInstallPrompt) {
+                openInstallModal();
+                return;
+            }
+            try {
+                deferredInstallPrompt.prompt();
+                const { outcome } = await deferredInstallPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    deferredInstallPrompt = null;
+                    closeInstallModal();
+                }
+            } catch (err) {
+                openInstallModal();
+            }
+        }
+
+        function openInstallModal() {
+            const unitEl = document.getElementById('modal-install-unit');
+            if (unitEl) unitEl.textContent = currentUnitCode;
+
+            const shareUrl = window.location.href.split('#')[0] + '#' + currentUnitCode;
+            const urlInput = document.getElementById('app-share-url-input');
+            if (urlInput) urlInput.value = shareUrl;
+
+            const ua = navigator.userAgent || '';
+            const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+            const iosCard = document.getElementById('guide-ios');
+            const androidCard = document.getElementById('guide-android');
+
+            if (isIOS && iosCard && androidCard) {
+                iosCard.className = 'border-2 border-amber-400 rounded-xl p-3.5 bg-amber-50/50 order-first';
+                androidCard.className = 'border border-slate-200 rounded-xl p-3.5 bg-slate-50 opacity-80';
+            } else if (iosCard && androidCard) {
+                androidCard.className = 'border-2 border-amber-400 rounded-xl p-3.5 bg-amber-50/50';
+                iosCard.className = 'border border-slate-200 rounded-xl p-3.5 bg-slate-50 opacity-85';
+            }
+
+            document.getElementById('install-modal').classList.remove('hidden');
+        }
+
+        function closeInstallModal() {
+            document.getElementById('install-modal').classList.add('hidden');
+        }
+
+        function dismissInstallBanner() {
+            document.getElementById('install-promo-banner')?.classList.add('hidden');
+        }
+
+        function copyAppLink() {
+            const input = document.getElementById('app-share-url-input');
+            if (!input) return;
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Enlace de LAMANTAXIS 08 copiado');
+            } catch (e) {
+                showToast('Copia el enlace mostrado en pantalla', 'warning');
+            }
+        }
+
+        // ==================== UNIT & DATE HELPERS ====================
+        function getInitialUnitCode() {
+            const hash = window.location.hash.replace('#', '').trim().toUpperCase();
+            if (hash && /^[A-Z0-9-]{3,20}$/.test(hash)) {
+                return hash;
+            }
+            return DEFAULT_UNIT_CODE;
+        }
+
+        function updateUrlHash(code) {
+            try {
+                history.replaceState(null, '', '#' + code);
+            } catch (e) {}
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset();
+            const local = new Date(now.getTime() - (offset * 60 * 1000));
+            return local.toISOString().split('T')[0];
+        }
+
+        function createEmptyState(customD1, customD2, driverForKm) {
+            return {
+                driver1Name: customD1 || 'Luis (Propietario)',
+                driver2Name: customD2 || 'Cristofer (Conductor)',
+                currentKm: 0,
+                lastKmBy: driverForKm || 1,
+                lastKmDate: '',
+                expenses: [],
+                maintenances: []
+            };
+        }
+
+        function createDemoData() {
+            return {
+                driver1Name: 'Luis (Propietario)',
+                driver2Name: 'Cristofer (Conductor)',
+                currentKm: 131450,
+                lastKmBy: 2,
+                lastKmDate: getTodayISO(),
+                expenses: [
+                    { id: 'exp-1', driver: 1, date: getTodayISO(), category: 'Combustible', description: 'Tanqueo gasolina Extra - LAMANTAXIS 08', amount: 18.50 },
+                    { id: 'exp-2', driver: 2, date: getDaysAgoISO(1), category: 'Combustible', description: 'Combustible turno de Cristofer', amount: 16.00 },
+                    { id: 'exp-3', driver: 1, date: getDaysAgoISO(1), category: 'Lavado', description: 'Lavado completo LAMANTAXIS 08', amount: 5.00 },
+                    { id: 'exp-4', driver: 2, date: getDaysAgoISO(3), category: 'Peaje', description: 'Peaje en ruta', amount: 3.00 },
+                    { id: 'exp-5', driver: 1, date: getDaysAgoISO(5), category: 'Repuestos', description: 'Foco delantero y plumillas', amount: 14.50 },
+                    { id: 'exp-6', driver: 2, date: getDaysAgoISO(8), category: 'Otros', description: 'Ambientador y limpieza interior', amount: 4.50 }
+                ],
+                maintenances: [
+                    {
+                        id: 'maint-1',
+                        driver: 1,
+                        type: 'Cambio de Aceite',
+                        date: getDaysAgoISO(28),
+                        km: 124200,
+                        oilType: 'Sintético 10W-30 + Filtro de Aceite',
+                        cost: 48.00,
+                        notes: 'Lubricadora - Próximo a los 132,200 km'
+                    },
+                    {
+                        id: 'maint-2',
+                        driver: 2,
+                        type: 'Cambio de Filtros',
+                        filterSubType: 'Motor',
+                        date: getDaysAgoISO(20),
+                        km: 126500,
+                        oilType: 'Filtro de Motor',
+                        cost: 16.00,
+                        notes: 'Cambio de filtro de motor'
+                    },
+                    {
+                        id: 'maint-3',
+                        driver: 2,
+                        type: 'Alineación y balanceo',
+                        date: getDaysAgoISO(10),
+                        km: 129300,
+                        oilType: 'Servicio de alineación y balanceo',
+                        cost: 25.00,
+                        notes: 'Alineación y balanceo de 4 ruedas'
+                    },
+                    {
+                        id: 'maint-4',
+                        driver: 1,
+                        type: 'Mantenimiento de frenos',
+                        date: getDaysAgoISO(15),
+                        km: 128100,
+                        oilType: 'Pastillas y revisión de frenos',
+                        cost: 65.00,
+                        notes: 'Revisión y mantenimiento de frenos'
+                    }
+                ]
+            };
+        }
+
+        // ==================== FIREBASE REAL-TIME SYNC ====================
+        function setSyncIndicator(status, text) {
+            const dot = document.getElementById('sync-dot');
+            const label = document.getElementById('sync-status-text');
+            label.textContent = text;
+            
+            if (status === 'online') {
+                dot.className = 'absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-slate-900';
+            } else if (status === 'syncing') {
+                dot.className = 'absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 border-2 border-slate-900 animate-ping';
+            } else {
+                dot.className = 'absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500 border-2 border-slate-900';
+            }
+        }
+
+        async function initFirebase() {
+            const cached = loadLocalBackup(currentUnitCode);
+            if (cached) {
+                appState = {
+                    driver1Name: cached.driver1Name || 'Luis (Propietario)',
+                    driver2Name: cached.driver2Name || 'Cristofer (Conductor)',
+                    currentKm: Number(cached.currentKm || 0),
+                    lastKmBy: Number(cached.lastKmBy || 1),
+                    lastKmDate: cached.lastKmDate || '',
+                    expenses: Array.isArray(cached.expenses) ? cached.expenses : [],
+                    maintenances: Array.isArray(cached.maintenances) ? cached.maintenances : []
+                };
+                renderAll();
+            }
+
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    if (!cached) {
+                        appState = createDemoData();
+                        saveLocalBackup(currentUnitCode, appState);
+                    }
+                    setSyncIndicator('offline', 'Respaldo Local · LAMANTAXIS 08');
+                    renderAll();
+                    return;
+                }
+
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+
+                connectToUnit(currentUnitCode);
+            } catch (err) {
+                console.error('Firebase Init Error:', err);
+                if (!cached) {
+                    appState = createDemoData();
+                    saveLocalBackup(currentUnitCode, appState);
+                }
+                setSyncIndicator('offline', 'Respaldo Local Activo');
+                renderAll();
+            }
+        }
+
+        function connectToUnit(unitCode) {
+            currentUnitCode = unitCode.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '') || DEFAULT_UNIT_CODE;
+            updateUrlHash(currentUnitCode);
+            document.getElementById('header-unit-code').textContent = currentUnitCode;
+            initPWA();
+
+            const localState = loadLocalBackup(currentUnitCode);
+            if (localState) {
+                appState = {
+                    driver1Name: localState.driver1Name || 'Luis (Propietario)',
+                    driver2Name: localState.driver2Name || 'Cristofer (Conductor)',
+                    currentKm: Number(localState.currentKm || 0),
+                    lastKmBy: Number(localState.lastKmBy || 1),
+                    lastKmDate: localState.lastKmDate || '',
+                    expenses: Array.isArray(localState.expenses) ? localState.expenses : [],
+                    maintenances: Array.isArray(localState.maintenances) ? localState.maintenances : []
+                };
+                renderAll();
+            }
+
+            if (!currentUser || !db) {
+                setSyncIndicator('offline', 'Respaldo Local · ' + currentUnitCode);
+                return;
+            }
+
+            setSyncIndicator('syncing', 'Conectando...');
+
+            if (unsubscribeUnit) {
+                unsubscribeUnit();
+            }
+
+            const unitDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'taxi_units', currentUnitCode);
+
+            unsubscribeUnit = onSnapshot(unitDocRef, async (snapshot) => {
+                if (snapshot.exists()) {
+                    const data = snapshot.data();
+                    const hasExplicitReset = Boolean(data.initializedFromZero);
+                    const loadedExpenses = Array.isArray(data.expenses) ? data.expenses : [];
+                    const loadedMaintenances = Array.isArray(data.maintenances) ? data.maintenances : [];
+                    const loadedKm = Number(data.currentKm || 0);
+
+                    if (!hasExplicitReset && loadedKm === 0 && loadedExpenses.length === 0 && loadedMaintenances.length === 0) {
+                        const zeroState = createEmptyState(
+                            data.driver1Name || 'Luis (Propietario)',
+                            data.driver2Name || 'Cristofer (Conductor)',
+                            Number(data.lastKmBy || 1)
+                        );
+                        appState = zeroState;
+                        saveLocalBackup(currentUnitCode, appState);
+                        setSyncIndicator('online', 'En línea · Luis y Cristofer');
+                        renderAll();
+                        await saveStateToCloud({ initializedFromZero: true });
+                        return;
+                    }
+
+                    appState = {
+                        driver1Name: data.driver1Name || 'Luis (Propietario)',
+                        driver2Name: data.driver2Name || 'Cristofer (Conductor)',
+                        currentKm: loadedKm,
+                        lastKmBy: Number(data.lastKmBy || 1),
+                        lastKmDate: data.lastKmDate || '',
+                        expenses: loadedExpenses,
+                        maintenances: loadedMaintenances
+                    };
+                    saveLocalBackup(currentUnitCode, appState);
+                    setSyncIndicator('online', 'En línea · Luis y Cristofer');
+                    renderAll();
+                } else {
+                    const initialData = localState || createEmptyState('Luis (Propietario)', 'Cristofer (Conductor)', 1);
+                    appState = initialData;
+                    saveLocalBackup(currentUnitCode, appState);
+                    renderAll();
+                    await saveStateToCloud({ initializedFromZero: true });
+                }
+            }, (error) => {
+                console.error('Firestore onSnapshot error:', error);
+                setSyncIndicator('offline', 'Respaldo Local Activo');
+            });
+        }
+        async function saveStateToCloud(extraFields = {}) {
+            saveLocalBackup(currentUnitCode, appState);
+            if (!currentUser || !db) return;
+            setSyncIndicator('syncing', 'Guardando...');
+            try {
+                const unitDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'taxi_units', currentUnitCode);
+                await setDoc(unitDocRef, {
+                    ...appState,
+                    ...extraFields,
+                    updatedAt: new Date().toISOString()
+                });
+                setSyncIndicator('online', 'En línea · Luis y Cristofer');
+            } catch (e) {
+                console.error('Error saving to Firestore:', e);
+                setSyncIndicator('offline', 'Guardado local');
+            }
+        }
+
+        // ==================== DRIVER SELECTION & UI SYNC ====================
+        function getDriverName(driverNum) {
+            return Number(driverNum) === 2 ? appState.driver2Name : appState.driver1Name;
+        }
+
+        function getDriverBadgeHTML(driverNum) {
+            const isD2 = Number(driverNum) === 2;
+            const name = getDriverName(driverNum);
+            if (isD2) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200 whitespace-nowrap">
+                    <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>${name}
+                </span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-yellow-100 text-slate-900 border border-yellow-300 whitespace-nowrap">
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-900"></span>${name}
+            </span>`;
+        }
+
+        function setActiveDriver(driverNum) {
+            activeDriver = Number(driverNum) === 2 ? 2 : 1;
+            updateDriverLabels();
+            showToast(`Usuario activo: ${getDriverName(activeDriver)}`);
+        }
+
+        function updateDriverLabels() {
+            const d1 = appState.driver1Name;
+            const d2 = appState.driver2Name;
+
+            document.getElementById('header-d1-name').textContent = d1;
+            document.getElementById('header-d2-name').textContent = d2;
+
+            const btn1 = document.getElementById('btn-driver-1');
+            const btn2 = document.getElementById('btn-driver-2');
+
+            if (activeDriver === 1) {
+                btn1.className = 'flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition bg-yellow-400 text-slate-900 shadow-sm';
+                btn2.className = 'flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white';
+            } else {
+                btn1.className = 'flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white';
+                btn2.className = 'flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition bg-sky-500 text-white shadow-sm';
+            }
+
+            const bannerBadge = document.getElementById('banner-driver-badge');
+            document.getElementById('banner-driver-name').textContent = getDriverName(activeDriver);
+            if (activeDriver === 2) {
+                bannerBadge.className = 'px-2.5 py-0.5 rounded-lg font-extrabold bg-sky-100 text-sky-900 border border-sky-300 flex items-center gap-1.5';
+            } else {
+                bannerBadge.className = 'px-2.5 py-0.5 rounded-lg font-extrabold bg-yellow-100 text-slate-900 border border-yellow-300 flex items-center gap-1.5';
+            }
+
+            document.getElementById('opt-exp-d1').textContent = d1;
+            document.getElementById('opt-exp-d2').textContent = d2;
+            document.getElementById('exp-driver-select').value = String(activeDriver);
+
+            document.getElementById('opt-maint-d1').textContent = d1;
+            document.getElementById('opt-maint-d2').textContent = d2;
+            document.getElementById('maint-driver-select').value = String(activeDriver);
+
+            document.getElementById('opt-dash-d1').textContent = `🟡 ${d1}`;
+            document.getElementById('opt-dash-d2').textContent = `🔵 ${d2}`;
+            document.getElementById('opt-filter-d1').textContent = `🟡 ${d1}`;
+            document.getElementById('opt-filter-d2').textContent = `🔵 ${d2}`;
+            document.getElementById('opt-filter-maint-d1').textContent = `🟡 ${d1}`;
+            document.getElementById('opt-filter-maint-d2').textContent = `🔵 ${d2}`;
+
+            document.getElementById('comp-d1-name').textContent = d1;
+            document.getElementById('comp-d2-name').textContent = d2;
+        }
+
+        // ==================== FORMATTING HELPERS ====================
+        function formatNumber(num) {
+            return Number(num || 0).toLocaleString('es-EC');
+        }
+
+        function formatCurrency(num) {
+            return '$' + Number(num || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatDateDisplay(isoDate) {
+            if (!isoDate) return '--';
+            const [y, m, d] = isoDate.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = type === 'success' 
+                ? 'bg-slate-900 text-white border-l-4 border-emerald-400' 
+                : type === 'warning'
+                ? 'bg-slate-900 text-white border-l-4 border-amber-400'
+                : 'bg-red-600 text-white border-l-4 border-white';
+                
+            const icon = type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-exclamation text-amber-400';
+
+            toast.className = `${colors} px-4 py-3 rounded-xl shadow-xl text-sm font-semibold flex items-center gap-2.5 transform transition-all duration-300 translate-x-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ==================== NAVIGATION TABS ====================
+        function switchTab(tabName) {
+            const tabs = ['dashboard', 'expenses', 'maintenance'];
+            
+            tabs.forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const deskBtn = document.getElementById(`desk-tab-${t}`);
+                const mobBtn = document.getElementById(`mob-tab-${t}`);
+                
+                if (t === tabName) {
+                    view.classList.remove('hidden');
+                    deskBtn.classList.remove('border-transparent', 'text-slate-300');
+                    deskBtn.classList.add('border-yellow-400', 'text-yellow-400');
+                    mobBtn.classList.remove('text-slate-400');
+                    mobBtn.classList.add('text-yellow-400', 'bg-slate-800/80');
+                } else {
+                    view.classList.add('hidden');
+                    deskBtn.classList.add('border-transparent', 'text-slate-300');
+                    deskBtn.classList.remove('border-yellow-400', 'text-yellow-400');
+                    mobBtn.classList.add('text-slate-400');
+                    mobBtn.classList.remove('text-yellow-400', 'bg-slate-800/80');
+                }
+            });
+
+            if (tabName === 'maintenance') {
+                updateMaintenanceFormFields();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==================== CORE LOGIC: OIL CHANGE & DASHBOARD ====================
+        function getLatestOilChange() {
+            const oilChanges = appState.maintenances
+                .filter(m => m.type === 'Cambio de Aceite')
+                .sort((a, b) => b.km - a.km || b.date.localeCompare(a.date));
+            return oilChanges.length > 0 ? oilChanges[0] : null;
+        }
+
+        function renderDashboard() {
+            document.getElementById('dash-current-km').textContent = formatNumber(appState.currentKm);
+            document.getElementById('input-new-km').placeholder = `Actual: ${formatNumber(appState.currentKm)} km`;
+            
+            const kmUpdatedEl = document.getElementById('dash-km-updated-by');
+            if (appState.currentKm > 0 && appState.lastKmBy) {
+                kmUpdatedEl.innerHTML = `Última lectura por <strong>${getDriverName(appState.lastKmBy)}</strong> ${appState.lastKmDate ? `(${formatDateDisplay(appState.lastKmDate)})` : ''}`;
+            } else {
+                kmUpdatedEl.textContent = 'Actualiza el kilometraje al finalizar tu turno.';
+            }
+
+            const lastOil = getLatestOilChange();
+            const lastOilKm = lastOil ? Number(lastOil.km) : 0;
+            const nextOilKm = lastOilKm + OIL_INTERVAL_KM;
+            const kmDrivenSinceOil = Math.max(0, appState.currentKm - lastOilKm);
+            const kmRemaining = nextOilKm - appState.currentKm;
+            const progressPercent = Math.min(100, Math.max(0, (kmDrivenSinceOil / OIL_INTERVAL_KM) * 100));
+
+            document.getElementById('dash-last-oil-km').textContent = `${formatNumber(lastOilKm)} km`;
+            document.getElementById('dash-next-oil-km').textContent = `${formatNumber(nextOilKm)} km`;
+            document.getElementById('oil-km-used').textContent = `${formatNumber(kmDrivenSinceOil)} km`;
+            document.getElementById('dash-last-oil-date').innerHTML = lastOil 
+                ? `Último cambio: <strong>${formatDateDisplay(lastOil.date)}</strong> por ${getDriverName(lastOil.driver || 1)}`
+                : 'Sin cambios de aceite registrados aún';
+
+            const card = document.getElementById('oil-status-card');
+            const badge = document.getElementById('oil-status-badge');
+            const iconBox = document.getElementById('oil-icon-box');
+            const bar = document.getElementById('oil-progress-bar');
+            const remText = document.getElementById('oil-km-remaining-text');
+            const remMetric = document.getElementById('dash-remaining-oil-km');
+
+            card.className = 'lg:col-span-7 bg-white rounded-2xl shadow-sm border-2 p-5 flex flex-col justify-between transition-colors';
+            
+            if (!lastOil) {
+                card.classList.add('border-slate-200');
+                badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide bg-slate-100 text-slate-600';
+                badge.textContent = 'Sin Registro';
+                iconBox.className = 'w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-lg';
+                bar.className = 'bg-slate-400 h-full rounded-full transition-all duration-500';
+                bar.style.width = '0%';
+                remText.className = 'text-slate-600 font-bold';
+                remText.textContent = 'Registra tu primer cambio';
+                remMetric.className = 'text-sm sm:text-base font-extrabold text-slate-600';
+                remMetric.textContent = '--';
+            } else if (kmRemaining <= 0) {
+                const overdueKm = Math.abs(kmRemaining);
+                card.classList.add('border-red-500', 'bg-red-50/30');
+                badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide bg-red-100 text-red-700 animate-pulse';
+                badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i> Vencido';
+                iconBox.className = 'w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg';
+                bar.className = 'bg-red-600 h-full rounded-full transition-all duration-500';
+                bar.style.width = '100%';
+                remText.className = 'text-red-600 font-extrabold';
+                remText.textContent = `Vencido por ${formatNumber(overdueKm)} km`;
+                remMetric.className = 'text-sm sm:text-base font-extrabold text-red-600';
+                remMetric.textContent = `-${formatNumber(overdueKm)} km`;
+            } else if (kmRemaining < 1000) {
+                card.classList.add('border-amber-400', 'bg-amber-50/30');
+                badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800';
+                badge.innerHTML = '<i class="fa-solid fa-clock mr-1"></i> Próximo a Vencer';
+                iconBox.className = 'w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg';
+                bar.className = 'bg-amber-500 h-full rounded-full transition-all duration-500';
+                bar.style.width = `${progressPercent}%`;
+                remText.className = 'text-amber-700 font-extrabold';
+                remText.textContent = `Restantes: ${formatNumber(kmRemaining)} km`;
+                remMetric.className = 'text-sm sm:text-base font-extrabold text-amber-600';
+                remMetric.textContent = `${formatNumber(kmRemaining)} km`;
+            } else {
+                card.classList.add('border-emerald-500/30');
+                badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide bg-emerald-100 text-emerald-700';
+                badge.innerHTML = '<i class="fa-solid fa-shield-check mr-1"></i> Óptimo';
+                iconBox.className = 'w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg';
+                bar.className = 'bg-emerald-500 h-full rounded-full transition-all duration-500';
+                bar.style.width = `${progressPercent}%`;
+                remText.className = 'text-emerald-600 font-bold';
+                remText.textContent = `Restantes: ${formatNumber(kmRemaining)} km`;
+                remMetric.className = 'text-sm sm:text-base font-extrabold text-emerald-600';
+                remMetric.textContent = `${formatNumber(kmRemaining)} km`;
+            }
+
+            renderFinancialSummary();
+        }
+
+        function setSummaryPeriod(period) {
+            summaryPeriod = period;
+            const btnMonth = document.getElementById('btn-period-month');
+            const btnAll = document.getElementById('btn-period-all');
+
+            if (period === 'month') {
+                btnMonth.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+                btnAll.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+            } else {
+                btnAll.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+                btnMonth.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+            }
+            renderFinancialSummary();
+        }
+
+        function renderFinancialSummary() {
+            const currentMonthPrefix = getTodayISO().slice(0, 7);
+            const driverFilter = document.getElementById('dash-driver-filter').value;
+
+            const periodExpenses = summaryPeriod === 'month'
+                ? appState.expenses.filter(e => e.date.startsWith(currentMonthPrefix))
+                : appState.expenses;
+
+            const periodMaint = summaryPeriod === 'month'
+                ? appState.maintenances.filter(m => m.date.startsWith(currentMonthPrefix))
+                : appState.maintenances;
+
+            const d1Exp = periodExpenses.filter(e => Number(e.driver || 1) === 1).reduce((s, e) => s + Number(e.amount || 0), 0);
+            const d1Maint = periodMaint.filter(m => Number(m.driver || 1) === 1).reduce((s, m) => s + Number(m.cost || 0), 0);
+            
+            const d2Exp = periodExpenses.filter(e => Number(e.driver || 1) === 2).reduce((s, e) => s + Number(e.amount || 0), 0);
+            const d2Maint = periodMaint.filter(m => Number(m.driver || 1) === 2).reduce((s, m) => s + Number(m.cost || 0), 0);
+
+            document.getElementById('comp-d1-total').textContent = formatCurrency(d1Exp + d1Maint);
+            document.getElementById('comp-d2-total').textContent = formatCurrency(d2Exp + d2Maint);
+            document.getElementById('comp-d1-detail').textContent = `Gastos: ${formatCurrency(d1Exp)} · Taller: ${formatCurrency(d1Maint)}`;
+            document.getElementById('comp-d2-detail').textContent = `Gastos: ${formatCurrency(d2Exp)} · Taller: ${formatCurrency(d2Maint)}`;
+
+            const filteredExpenses = driverFilter === 'ALL'
+                ? periodExpenses
+                : periodExpenses.filter(e => String(e.driver || 1) === driverFilter);
+
+            const filteredMaint = driverFilter === 'ALL'
+                ? periodMaint
+                : periodMaint.filter(m => String(m.driver || 1) === driverFilter);
+
+            let fuelTotal = 0;
+            let washTotal = 0;
+            let tollOtherTotal = 0;
+            let partsTotal = 0;
+
+            filteredExpenses.forEach(e => {
+                const amt = Number(e.amount || 0);
+                if (e.category === 'Combustible') fuelTotal += amt;
+                else if (e.category === 'Lavado') washTotal += amt;
+                else if (e.category === 'Repuestos') partsTotal += amt;
+                else tollOtherTotal += amt;
+            });
+
+            const maintServiceTotal = filteredMaint.reduce((acc, m) => acc + Number(m.cost || 0), 0);
+            const combinedMaintAndParts = maintServiceTotal + partsTotal;
+            const dailySubtotal = filteredExpenses.reduce((acc, e) => acc + Number(e.amount || 0), 0);
+            const grandTotal = dailySubtotal + maintServiceTotal;
+
+            const whoLabel = driverFilter === 'ALL' ? 'Luis y Cristofer' : getDriverName(driverFilter);
+            const periodLabel = summaryPeriod === 'month' ? 'Mes Actual' : 'Histórico';
+            document.getElementById('summary-total-label').textContent = `Total · ${whoLabel} (${periodLabel})`;
+            document.getElementById('summary-total-amount').textContent = formatCurrency(grandTotal);
+            document.getElementById('summary-daily-subtotal').textContent = formatCurrency(dailySubtotal);
+            document.getElementById('summary-maint-subtotal').textContent = formatCurrency(maintServiceTotal);
+
+            const categories = [
+                { name: 'Combustible', amount: fuelTotal, icon: 'fa-gas-pump', bg: 'bg-amber-100', text: 'text-amber-600' },
+                { name: 'Aceite / Taller / Rep.', amount: combinedMaintAndParts, icon: 'fa-oil-can', bg: 'bg-emerald-100', text: 'text-emerald-600' },
+                { name: 'Lavado', amount: washTotal, icon: 'fa-soap', bg: 'bg-sky-100', text: 'text-sky-600' },
+                { name: 'Peajes / Otros', amount: tollOtherTotal, icon: 'fa-road', bg: 'bg-purple-100', text: 'text-purple-600' }
+            ];
+
+            const grid = document.getElementById('category-breakdown-grid');
+            grid.innerHTML = categories.map(cat => {
+                const pct = grandTotal > 0 ? Math.round((cat.amount / grandTotal) * 100) : 0;
+                return `
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl ${cat.bg} ${cat.text} flex items-center justify-center text-base shrink-0">
+                                <i class="fa-solid ${cat.icon}"></i>
+                            </div>
+                            <div>
+                                <span class="block text-xs font-semibold text-slate-500">${cat.name}</span>
+                                <span class="text-base font-extrabold text-slate-900">${formatCurrency(cat.amount)}</span>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold text-slate-400 bg-white px-2 py-1 rounded-lg border border-slate-200">${pct}%</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== QUICK ODOMETER UPDATE ====================
+        document.getElementById('quick-km-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const input = document.getElementById('input-new-km');
+            const newKm = parseInt(input.value, 10);
+
+            if (isNaN(newKm) || newKm < 0) {
+                showToast('Ingresa un kilometraje válido', 'error');
+                return;
+            }
+
+            appState.currentKm = newKm;
+            appState.lastKmBy = activeDriver;
+            appState.lastKmDate = getTodayISO();
+            input.value = '';
+            
+            renderDashboard();
+            await saveStateToCloud();
+            showToast(`Kilometraje actualizado a ${formatNumber(newKm)} km por ${getDriverName(activeDriver)}`);
+        });
+
+        // ==================== DAILY EXPENSES LOGIC ====================
+        document.getElementById('expense-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const driver = Number(document.getElementById('exp-driver-select').value) || activeDriver;
+            const date = document.getElementById('exp-date').value;
+            const category = document.getElementById('exp-category').value;
+            const description = document.getElementById('exp-desc').value.trim();
+            const amount = parseFloat(document.getElementById('exp-amount').value);
+
+            if (!date || !description || isNaN(amount) || amount <= 0) {
+                showToast('Completa todos los campos correctamente', 'error');
+                return;
+            }
+
+            const newExpense = {
+                id: 'exp-' + Date.now(),
+                driver,
+                date,
+                category,
+                description,
+                amount
+            };
+
+            appState.expenses.unshift(newExpense);
+
+            document.getElementById('exp-desc').value = '';
+            document.getElementById('exp-amount').value = '';
+
+            renderExpensesTable();
+            renderDashboard();
+            await saveStateToCloud();
+            showToast(`Gasto guardado por ${getDriverName(driver)}`);
+        });
+
+        function getCategoryBadgeHTML(category) {
+            const styles = {
+                'Combustible': 'bg-amber-100 text-amber-800 border-amber-200',
+                'Lavado': 'bg-sky-100 text-sky-800 border-sky-200',
+                'Peaje': 'bg-purple-100 text-purple-800 border-purple-200',
+                'Repuestos': 'bg-orange-100 text-orange-800 border-orange-200',
+                'Otros': 'bg-slate-200 text-slate-800 border-slate-300'
+            };
+            const cls = styles[category] || styles['Otros'];
+            return `<span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${cls}">${category}</span>`;
+        }
+
+        function renderExpensesTable() {
+            const driverFilter = document.getElementById('filter-exp-driver').value;
+            const catFilter = document.getElementById('filter-exp-category').value;
+            const monthFilter = document.getElementById('filter-exp-month').value;
+
+            const filtered = appState.expenses
+                .filter(exp => {
+                    const matchDriver = driverFilter === 'ALL' || String(exp.driver || 1) === driverFilter;
+                    const matchCat = catFilter === 'ALL' || exp.category === catFilter;
+                    const matchMonth = !monthFilter || exp.date.startsWith(monthFilter);
+                    return matchDriver && matchCat && matchMonth;
+                })
+                .sort((a, b) => b.date.localeCompare(a.date));
+
+            const total = filtered.reduce((sum, item) => sum + Number(item.amount), 0);
+            document.getElementById('exp-filtered-count').textContent = filtered.length;
+            document.getElementById('exp-filtered-total').textContent = formatCurrency(total);
+
+            const tbody = document.getElementById('expenses-table-body');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400 text-sm">
+                            <i class="fa-solid fa-folder-open text-2xl mb-2 block text-slate-300"></i>
+                            No hay gastos registrados con estos filtros.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(exp => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3.5 px-3 font-medium text-slate-600 whitespace-nowrap">${formatDateDisplay(exp.date)}</td>
+                    <td class="py-3.5 px-3 whitespace-nowrap">${getDriverBadgeHTML(exp.driver || 1)}</td>
+                    <td class="py-3.5 px-3 whitespace-nowrap">${getCategoryBadgeHTML(exp.category)}</td>
+                    <td class="py-3.5 px-3 font-medium text-slate-800">${exp.description}</td>
+                    <td class="py-3.5 px-3 text-right font-extrabold text-slate-900 whitespace-nowrap">${formatCurrency(exp.amount)}</td>
+                    <td class="py-3.5 px-3 text-center">
+                        <button onclick="confirmDeleteExpense('${exp.id}')" class="text-slate-400 hover:text-red-600 p-2 rounded-lg hover:bg-red-50 transition" title="Eliminar gasto">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function clearExpenseFilters() {
+            document.getElementById('filter-exp-driver').value = 'ALL';
+            document.getElementById('filter-exp-category').value = 'ALL';
+            document.getElementById('filter-exp-month').value = '';
+            renderExpensesTable();
+        }
+
+        function confirmDeleteExpense(id) {
+            openConfirmModal(
+                'Eliminar Gasto',
+                '¿Deseas eliminar este gasto de LAMANTAXIS 08?',
+                async () => {
+                    appState.expenses = appState.expenses.filter(e => e.id !== id);
+                    renderExpensesTable();
+                    renderDashboard();
+                    await saveStateToCloud();
+                    showToast('Gasto eliminado', 'warning');
+                }
+            );
+        }
+
+        // ==================== MAINTENANCE & OIL CHANGE LOGIC ====================
+        function updateMaintenanceFormFields() {
+            const type = document.getElementById('maint-type').value;
+            const filterGroup = document.getElementById('maint-filter-subtype-group');
+            const dateGroup = document.getElementById('maint-date-group');
+            const costGroup = document.getElementById('maint-cost-group');
+            const kmGroup = document.getElementById('maint-km-group');
+            const detailGroup = document.getElementById('maint-detail-group');
+            const notesGroup = document.getElementById('maint-notes-group');
+
+            const dateLabel = document.getElementById('maint-date-label');
+            const costLabel = document.getElementById('maint-cost-label');
+            const kmLabel = document.getElementById('maint-km-label');
+            const kmInput = document.getElementById('maint-km');
+            const detailLabel = document.getElementById('maint-detail-label');
+            const detailInput = document.getElementById('maint-oil-type');
+            const preview = document.getElementById('oil-calc-preview');
+
+            filterGroup.classList.add('hidden');
+            detailGroup.classList.remove('hidden');
+            preview.classList.add('hidden');
+
+            if (type === 'Cambio de Aceite') {
+                dateGroup.className = 'lg:col-span-3';
+                costGroup.className = 'lg:col-span-2';
+                kmGroup.className = 'lg:col-span-3';
+                detailGroup.className = 'sm:col-span-2 lg:col-span-6';
+                notesGroup.className = 'sm:col-span-2 lg:col-span-6';
+
+                dateLabel.textContent = 'Fecha del Cambio *';
+                costLabel.textContent = 'Valor ($) *';
+                kmLabel.textContent = 'Kilometraje (km) *';
+                kmInput.required = true;
+                kmInput.placeholder = appState.currentKm > 0 ? `Actual: ${appState.currentKm}` : 'Ej: 128000';
+                if (!kmInput.value && appState.currentKm > 0) kmInput.value = appState.currentKm;
+
+                detailLabel.textContent = 'Aceite / Detalle *';
+                detailInput.required = true;
+                detailInput.placeholder = 'Ej: Sintético 10W-30 + Filtro de aceite';
+                preview.classList.remove('hidden');
+
+            } else if (type === 'Cambio de Filtros') {
+                filterGroup.classList.remove('hidden');
+                dateGroup.className = 'lg:col-span-2';
+                costGroup.className = 'lg:col-span-2';
+                kmGroup.className = 'lg:col-span-3';
+                detailGroup.className = 'hidden';
+                detailInput.required = false;
+                notesGroup.className = 'sm:col-span-2 lg:col-span-9';
+
+                dateLabel.textContent = 'Fecha del Cambio *';
+                costLabel.textContent = 'Valor ($) *';
+                kmLabel.textContent = 'Kilometraje (Opcional)';
+                kmInput.required = false;
+                kmInput.placeholder = appState.currentKm > 0 ? `Actual: ${appState.currentKm}` : 'Opcional';
+
+            } else if (type === 'Alineación y balanceo') {
+                dateGroup.className = 'lg:col-span-3';
+                costGroup.className = 'lg:col-span-2';
+                kmGroup.className = 'lg:col-span-3';
+                detailGroup.className = 'hidden';
+                detailInput.required = false;
+                notesGroup.className = 'sm:col-span-2 lg:col-span-12';
+
+                dateLabel.textContent = 'Fecha del Servicio *';
+                costLabel.textContent = 'Costo del Servicio ($) *';
+                kmLabel.textContent = 'Kilometraje (Opcional)';
+                kmInput.required = false;
+                kmInput.placeholder = appState.currentKm > 0 ? `Actual: ${appState.currentKm}` : 'Opcional';
+
+            } else if (type === 'Mantenimiento de frenos') {
+                dateGroup.className = 'lg:col-span-3';
+                costGroup.className = 'lg:col-span-2';
+                kmGroup.className = 'lg:col-span-3';
+                detailGroup.className = 'sm:col-span-2 lg:col-span-6';
+                notesGroup.className = 'sm:col-span-2 lg:col-span-6';
+
+                dateLabel.textContent = 'Fecha *';
+                costLabel.textContent = 'Costo ($) *';
+                kmLabel.textContent = 'Kilometraje (Opcional)';
+                kmInput.required = false;
+                kmInput.placeholder = appState.currentKm > 0 ? `Actual: ${appState.currentKm}` : 'Opcional';
+
+                detailLabel.textContent = 'Detalle de Frenos (Opcional)';
+                detailInput.required = false;
+                detailInput.placeholder = 'Ej: Pastillas delanteras, zapatas, líquido...';
+
+            } else {
+                dateGroup.className = 'lg:col-span-3';
+                costGroup.className = 'lg:col-span-2';
+                kmGroup.className = 'lg:col-span-3';
+                detailGroup.className = 'sm:col-span-2 lg:col-span-6';
+                notesGroup.className = 'sm:col-span-2 lg:col-span-6';
+
+                dateLabel.textContent = 'Fecha *';
+                costLabel.textContent = 'Costo ($) *';
+                kmLabel.textContent = 'Kilometraje (Opcional)';
+                kmInput.required = false;
+                kmInput.placeholder = appState.currentKm > 0 ? `Actual: ${appState.currentKm}` : 'Opcional';
+
+                detailLabel.textContent = 'Detalle del Servicio *';
+                detailInput.required = true;
+                detailInput.placeholder = 'Ej: Bujías, banda, revisión eléctrica...';
+            }
+        }
+
+        document.getElementById('maintenance-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const driver = Number(document.getElementById('maint-driver-select').value) || activeDriver;
+            const type = document.getElementById('maint-type').value;
+            const date = document.getElementById('maint-date').value;
+            const rawKm = document.getElementById('maint-km').value.trim();
+            const parsedKm = rawKm !== '' ? parseInt(rawKm, 10) : 0;
+            const cost = parseFloat(document.getElementById('maint-cost').value);
+            const filterSubType = type === 'Cambio de Filtros' ? document.getElementById('maint-filter-subtype').value : '';
+            const rawDetail = document.getElementById('maint-oil-type').value.trim();
+            const notes = document.getElementById('maint-notes').value.trim();
+
+            if (!date || isNaN(cost) || cost < 0) {
+                showToast('Ingresa una fecha y un valor válido', 'error');
+                return;
+            }
+
+            if (type === 'Cambio de Aceite' && (isNaN(parsedKm) || parsedKm <= 0)) {
+                showToast('Para el cambio de aceite ingresa el kilometraje', 'error');
+                return;
+            }
+
+            if ((type === 'Cambio de Aceite' || type === 'Mantenimiento General') && !rawDetail) {
+                showToast('Completa el detalle del servicio o repuesto', 'error');
+                return;
+            }
+
+            let finalDetail = rawDetail;
+            if (type === 'Cambio de Filtros') {
+                finalDetail = `Filtro de ${filterSubType}`;
+            } else if (type === 'Alineación y balanceo') {
+                finalDetail = 'Servicio de alineación y balanceo';
+            } else if (type === 'Mantenimiento de frenos' && !rawDetail) {
+                finalDetail = 'Mantenimiento de frenos';
+            }
+
+            const effectiveKm = parsedKm > 0 ? parsedKm : (appState.currentKm > 0 ? appState.currentKm : 0);
+
+            const newMaint = {
+                id: 'maint-' + Date.now(),
+                driver,
+                type,
+                ...(filterSubType ? { filterSubType } : {}),
+                date,
+                km: effectiveKm,
+                oilType: finalDetail,
+                cost,
+                notes
+            };
+
+            appState.maintenances.unshift(newMaint);
+
+            if (parsedKm > 0 && parsedKm > appState.currentKm) {
+                appState.currentKm = parsedKm;
+                appState.lastKmBy = driver;
+                appState.lastKmDate = date;
+            }
+
+            document.getElementById('maint-cost').value = '';
+            document.getElementById('maint-oil-type').value = '';
+            document.getElementById('maint-notes').value = '';
+            document.getElementById('maint-km').value = type === 'Cambio de Aceite' && appState.currentKm > 0 ? appState.currentKm : '';
+
+            renderQuickServicesStatus();
+            renderMaintenanceList();
+            renderDashboard();
+            await saveStateToCloud();
+
+            if (type === 'Cambio de Aceite') {
+                const nextTarget = effectiveKm + OIL_INTERVAL_KM;
+                showToast(`¡Cambio de aceite guardado! Próximo a los ${formatNumber(nextTarget)} km`);
+            } else if (type === 'Cambio de Filtros') {
+                showToast(`Filtro de ${filterSubType} guardado por ${getDriverName(driver)}`);
+            } else {
+                showToast(`${type} guardado por ${getDriverName(driver)}`);
+            }
+        });
+
+        function renderQuickServicesStatus() {
+            const container = document.getElementById('quick-services-grid');
+            if (!container) return;
+
+            const trackedItems = [
+                {
+                    label: 'Filtro de Motor',
+                    icon: 'fa-gears',
+                    accent: 'bg-cyan-100 text-cyan-700',
+                    match: (m) => m.type === 'Cambio de Filtros' && m.filterSubType === 'Motor'
+                },
+                {
+                    label: 'Filtro de Gasolina',
+                    icon: 'fa-gas-pump',
+                    accent: 'bg-amber-100 text-amber-700',
+                    match: (m) => m.type === 'Cambio de Filtros' && m.filterSubType === 'Gasolina'
+                },
+                {
+                    label: 'Filtro Aire Acond.',
+                    icon: 'fa-snowflake',
+                    accent: 'bg-sky-100 text-sky-700',
+                    match: (m) => m.type === 'Cambio de Filtros' && m.filterSubType === 'Aire acondicionado'
+                },
+                {
+                    label: 'Alineación y Balanceo',
+                    icon: 'fa-scale-balanced',
+                    accent: 'bg-indigo-100 text-indigo-700',
+                    match: (m) => m.type === 'Alineación y balanceo'
+                },
+                {
+                    label: 'Mant. de Frenos',
+                    icon: 'fa-circle-stop',
+                    accent: 'bg-rose-100 text-rose-700',
+                    match: (m) => m.type === 'Mantenimiento de frenos'
+                }
+            ];
+
+            container.innerHTML = trackedItems.map(item => {
+                const matches = appState.maintenances
+                    .filter(item.match)
+                    .sort((a, b) => b.date.localeCompare(a.date) || (b.km || 0) - (a.km || 0));
+                const latest = matches[0];
+
+                return `
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col justify-between">
+                        <div class="flex items-center gap-2 mb-2">
+                            <div class="w-7 h-7 rounded-lg ${item.accent} flex items-center justify-center text-xs shrink-0">
+                                <i class="fa-solid ${item.icon}"></i>
+                            </div>
+                            <span class="font-bold text-slate-800 text-xs leading-tight">${item.label}</span>
+                        </div>
+                        ${latest ? `
+                            <div>
+                                <div class="flex items-baseline justify-between gap-1">
+                                    <span class="text-xs font-extrabold text-slate-900">${formatDateDisplay(latest.date)}</span>
+                                    <span class="text-xs font-extrabold text-emerald-700">${formatCurrency(latest.cost)}</span>
+                                </div>
+                                <span class="block text-[10px] text-slate-500 mt-0.5 truncate">
+                                    Por ${getDriverName(latest.driver || 1)}
+                                </span>
+                            </div>
+                        ` : `
+                            <span class="text-[11px] text-slate-400 italic">Sin registro aún</span>
+                        `}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderMaintenanceList() {
+            const container = document.getElementById('maintenance-list');
+            const driverFilter = document.getElementById('filter-maint-driver').value;
+            const typeFilter = document.getElementById('filter-maint-type').value;
+
+            const sorted = [...appState.maintenances]
+                .filter(m => {
+                    const matchDriver = driverFilter === 'ALL' || String(m.driver || 1) === driverFilter;
+                    let matchType = true;
+                    if (typeFilter !== 'ALL') {
+                        if (typeFilter.startsWith('Filtro:')) {
+                            const sub = typeFilter.split(':')[1];
+                            matchType = m.type === 'Cambio de Filtros' && m.filterSubType === sub;
+                        } else {
+                            matchType = m.type === typeFilter;
+                        }
+                    }
+                    return matchDriver && matchType;
+                })
+                .sort((a, b) => b.date.localeCompare(a.date) || (b.km || 0) - (a.km || 0));
+
+            if (sorted.length === 0) {
+                container.innerHTML = `
+                    <div class="py-8 text-center text-slate-400 text-sm bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                        <i class="fa-solid fa-oil-can text-2xl mb-2 block text-slate-300"></i>
+                        No hay mantenimientos registrados con estos filtros.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = sorted.map(m => {
+                const isOil = m.type === 'Cambio de Aceite';
+                const isFilter = m.type === 'Cambio de Filtros';
+                const isAlignment = m.type === 'Alineación y balanceo';
+                const isBrakes = m.type === 'Mantenimiento de frenos';
+                const nextTarget = Number(m.km || 0) + OIL_INTERVAL_KM;
+
+                let cardBorder = 'border-slate-200 bg-white';
+                let iconBg = 'bg-blue-100 text-blue-600';
+                let iconClass = 'fa-wrench';
+                let displayTitle = m.type;
+
+                if (isOil) {
+                    cardBorder = 'border-emerald-200 bg-emerald-50/20';
+                    iconBg = 'bg-emerald-100 text-emerald-600';
+                    iconClass = 'fa-oil-can';
+                } else if (isFilter) {
+                    cardBorder = 'border-cyan-200 bg-cyan-50/20';
+                    iconBg = 'bg-cyan-100 text-cyan-700';
+                    iconClass = m.filterSubType === 'Gasolina' ? 'fa-gas-pump' : (m.filterSubType === 'Aire acondicionado' ? 'fa-snowflake' : 'fa-gears');
+                    displayTitle = m.filterSubType ? `Cambio de Filtro (${m.filterSubType})` : 'Cambio de Filtros';
+                } else if (isAlignment) {
+                    cardBorder = 'border-indigo-200 bg-indigo-50/20';
+                    iconBg = 'bg-indigo-100 text-indigo-700';
+                    iconClass = 'fa-scale-balanced';
+                } else if (isBrakes) {
+                    cardBorder = 'border-rose-200 bg-rose-50/20';
+                    iconBg = 'bg-rose-100 text-rose-700';
+                    iconClass = 'fa-circle-stop';
+                }
+                
+                return `
+                    <div class="border ${cardBorder} rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition hover:shadow-sm">
+                        <div class="flex items-start gap-3.5">
+                            <div class="w-11 h-11 rounded-xl ${iconBg} flex items-center justify-center text-lg shrink-0 mt-0.5">
+                                <i class="fa-solid ${iconClass}"></i>
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-bold text-slate-900 text-sm sm:text-base">${displayTitle}</span>
+                                    ${Number(m.km) > 0 ? `
+                                        <span class="text-xs font-bold bg-slate-900 text-yellow-400 px-2.5 py-0.5 rounded-md">
+                                            ${formatNumber(m.km)} km
+                                        </span>
+                                    ` : ''}
+                                    ${getDriverBadgeHTML(m.driver || 1)}
+                                    <span class="text-xs text-slate-500 font-medium">
+                                        <i class="fa-regular fa-calendar mr-1"></i>${formatDateDisplay(m.date)}
+                                    </span>
+                                </div>
+                                <p class="text-sm font-semibold text-slate-700 mt-1">${m.oilType}</p>
+                                ${m.notes ? `<p class="text-xs text-slate-500 mt-0.5"><i class="fa-solid fa-note-sticky mr-1 text-slate-400"></i>${m.notes}</p>` : ''}
+                                ${isOil ? `
+                                    <div class="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-1 rounded-lg">
+                                        <i class="fa-solid fa-arrow-right"></i> Próximo cambio: ${formatNumber(nextTarget)} km
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex sm:flex-col items-center sm:items-end justify-between border-t sm:border-t-0 pt-2.5 sm:pt-0 border-slate-100">
+                            <span class="text-lg font-extrabold text-slate-900">${formatCurrency(m.cost)}</span>
+                            <button onclick="confirmDeleteMaintenance('${m.id}')" class="text-xs text-slate-400 hover:text-red-600 font-semibold px-2.5 py-1.5 rounded-lg hover:bg-red-50 transition flex items-center gap-1">
+                                <i class="fa-solid fa-trash-can"></i> Eliminar
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function confirmDeleteMaintenance(id) {
+            openConfirmModal(
+                'Eliminar Registro',
+                '¿Deseas eliminar este mantenimiento de LAMANTAXIS 08?',
+                async () => {
+                    appState.maintenances = appState.maintenances.filter(m => m.id !== id);
+                    renderQuickServicesStatus();
+                    renderMaintenanceList();
+                    renderDashboard();
+                    await saveStateToCloud();
+                    showToast('Registro eliminado', 'warning');
+                }
+            );
+        }
+
+        // ==================== TEAM & UNIT CODE MODAL ====================
+        function openTeamModal() {
+            document.getElementById('modal-unit-code-input').value = currentUnitCode;
+            document.getElementById('modal-d1-name').value = appState.driver1Name;
+            document.getElementById('modal-d2-name').value = appState.driver2Name;
+            document.getElementById('team-modal').classList.remove('hidden');
+        }
+
+        function closeTeamModal() {
+            document.getElementById('team-modal').classList.add('hidden');
+        }
+
+        function resetDefaultUnitCode() {
+            document.getElementById('modal-unit-code-input').value = DEFAULT_UNIT_CODE;
+        }
+
+        function generateNewUnitCode() {
+            const rand = Math.floor(100 + Math.random() * 900);
+            document.getElementById('modal-unit-code-input').value = `LAMANTAXIS-${rand}`;
+        }
+
+        function copyUnitCode() {
+            const input = document.getElementById('modal-unit-code-input');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast(`Código ${input.value.toUpperCase()} copiado`);
+            } catch (e) {
+                showToast('Copia manualmente el código: ' + input.value, 'warning');
+            }
+        }
+
+        document.getElementById('team-config-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const rawCode = document.getElementById('modal-unit-code-input').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+            const d1 = document.getElementById('modal-d1-name').value.trim() || 'Luis (Propietario)';
+            const d2 = document.getElementById('modal-d2-name').value.trim() || 'Cristofer (Conductor)';
+
+            if (!rawCode || rawCode.length < 3) {
+                showToast('El código de unidad debe tener al menos 3 caracteres', 'error');
+                return;
+            }
+
+            const codeChanged = rawCode !== currentUnitCode;
+            appState.driver1Name = d1;
+            appState.driver2Name = d2;
+
+            closeTeamModal();
+
+            if (codeChanged) {
+                connectToUnit(rawCode);
+                showToast(`Conectado a la unidad: ${rawCode}`);
+            } else {
+                renderAll();
+                await saveStateToCloud();
+                showToast('Usuarios actualizados');
+            }
+        });
+
+        // ==================== CUSTOM CONFIRMATION MODAL ====================
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            
+            document.getElementById('modal-reset-options').classList.add('hidden');
+            document.getElementById('modal-close-reset-btn').classList.add('hidden');
+            document.getElementById('modal-standard-actions').classList.remove('hidden');
+
+            pendingDeleteAction = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function openResetModal() {
+            document.getElementById('modal-title').textContent = 'Reiniciar Datos · LAMANTAXIS 08';
+            document.getElementById('modal-message').textContent = `Esta acción actualizará los datos de la unidad ${currentUnitCode}.`;
+            
+            document.getElementById('modal-standard-actions').classList.add('hidden');
+            document.getElementById('modal-reset-options').classList.remove('hidden');
+            document.getElementById('modal-close-reset-btn').classList.remove('hidden');
+
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            pendingDeleteAction = null;
+        }
+
+        document.getElementById('modal-confirm-btn').addEventListener('click', function() {
+            if (typeof pendingDeleteAction === 'function') {
+                pendingDeleteAction();
+            }
+            closeModal();
+        });
+
+        async function executeReset(mode) {
+            if (mode === 'demo') {
+                appState = createDemoData();
+                showToast('Datos de ejemplo cargados para Luis y Cristofer');
+                renderAll();
+                await saveStateToCloud({ initializedFromZero: true });
+            } else {
+                appState = createEmptyState(
+                    appState.driver1Name || 'Luis (Propietario)',
+                    appState.driver2Name || 'Cristofer (Conductor)',
+                    activeDriver
+                );
+                showToast('Todos los valores reiniciados a cero (0 km y $0.00)', 'warning');
+                renderAll();
+                await saveStateToCloud({ initializedFromZero: true });
+            }
+            closeModal();
+        }
+
+        // ==================== CSV EXPORT ====================
+        function exportToCSV() {
+            let csvContent = "\uFEFF";
+            csvContent += "Aplicacion,Unidad,Tipo Registro,Fecha,Usuario,Categoria / Servicio,Descripcion / Detalle,Kilometraje,Valor ($)\n";
+
+            appState.expenses.forEach(e => {
+                const desc = `"${(e.description || '').replace(/"/g, '""')}"`;
+                const driverName = `"${getDriverName(e.driver || 1).replace(/"/g, '""')}"`;
+                csvContent += `LAMANTAXIS 08,${currentUnitCode},Gasto Diario,${e.date},${driverName},${e.category},${desc},,${Number(e.amount).toFixed(2)}\n`;
+            });
+
+            appState.maintenances.forEach(m => {
+                const serviceLabel = m.type === 'Cambio de Filtros' && m.filterSubType
+                    ? `Cambio de Filtro - ${m.filterSubType}`
+                    : m.type;
+                const detail = `"${(m.oilType + (m.notes ? ' - ' + m.notes : '')).replace(/"/g, '""')}"`;
+                const driverName = `"${getDriverName(m.driver || 1).replace(/"/g, '""')}"`;
+                csvContent += `LAMANTAXIS 08,${currentUnitCode},Mantenimiento,${m.date},${driverName},${serviceLabel},${detail},${m.km || ''},${Number(m.cost).toFixed(2)}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `LAMANTAXIS_08_${currentUnitCode}_${getTodayISO()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('Archivo CSV de LAMANTAXIS 08 descargado');
+        }
+
+        // ==================== EXPOSE FUNCTIONS TO WINDOW ====================
+        window.switchTab = switchTab;
+        window.setActiveDriver = setActiveDriver;
+        window.setSummaryPeriod = setSummaryPeriod;
+        window.renderFinancialSummary = renderFinancialSummary;
+        window.renderExpensesTable = renderExpensesTable;
+        window.clearExpenseFilters = clearExpenseFilters;
+        window.confirmDeleteExpense = confirmDeleteExpense;
+        window.updateMaintenanceFormFields = updateMaintenanceFormFields;
+        window.renderMaintenanceList = renderMaintenanceList;
+        window.confirmDeleteMaintenance = confirmDeleteMaintenance;
+        window.openTeamModal = openTeamModal;
+        window.closeTeamModal = closeTeamModal;
+        window.resetDefaultUnitCode = resetDefaultUnitCode;
+        window.generateNewUnitCode = generateNewUnitCode;
+        window.copyUnitCode = copyUnitCode;
+        window.openResetModal = openResetModal;
+        window.closeModal = closeModal;
+        window.executeReset = executeReset;
+        window.exportToCSV = exportToCSV;
+        window.handleInstallClick = handleInstallClick;
+        window.triggerNativePrompt = triggerNativePrompt;
+        window.openInstallModal = openInstallModal;
+        window.closeInstallModal = closeInstallModal;
+        window.dismissInstallBanner = dismissInstallBanner;
+        window.copyAppLink = copyAppLink;
+
+        // ==================== BOOTSTRAP APP ====================
+        function renderAll() {
+            updateDriverLabels();
+            renderDashboard();
+            renderExpensesTable();
+            renderQuickServicesStatus();
+            renderMaintenanceList();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const today = getTodayISO();
+            document.getElementById('exp-date').value = today;
+            document.getElementById('maint-date').value = today;
+
+            updateMaintenanceFormFields();
+            initPWA();
+            initFirebase();
+        });
+    </script>
+</body>
+</html>
